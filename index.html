@@ -96,7 +96,20 @@ section[data-tab]{display:none}body[data-tab=unos] [data-tab~=unos],body[data-ta
 
 <!-- UNOS -->
 <section class="band" data-tab="unos"><div class="in stack">
+  <form class="card" id="fi">
+    <h2>Prihodi</h2>
+    <label class="l" for="iamt">Iznos</label>
+    <div class="amt sm"><input id="iamt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+    <div class="chips" id="srcs" role="group" aria-label="Izvor prihoda"></div>
+    <div class="row">
+      <div><label class="l" for="inote">Opis (neobavezno)</label><input id="inote" placeholder="npr. plaća za studeni, honorar…" maxlength="80"></div>
+      <div style="flex:0 1 150px"><label class="l" for="idt">Datum</label><input id="idt" type="date"></div>
+    </div>
+    <button class="btn w" type="submit" style="margin-top:12px">Spremi prihod</button>
+    <ul class="list" id="incList"></ul>
+  </form>
   <form class="card" id="f">
+    <h2>Troškovi</h2>
     <label class="l" for="amt">Koliko si potrošila?</label>
     <div class="amt"><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
     <div class="chips" id="cats" role="group" aria-label="Kategorija"></div>
@@ -112,18 +125,6 @@ section[data-tab]{display:none}body[data-tab=unos] [data-tab~=unos],body[data-ta
     <div class="sub" id="tdStat" style="margin-top:8px"></div>
     <ul class="list" id="tdList"></ul>
   </div>
-  <form class="card" id="fi">
-    <h2>Dodatni prihod</h2>
-    <label class="l" for="iamt">Iznos</label>
-    <div class="amt sm"><input id="iamt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
-    <div class="chips" id="srcs" role="group" aria-label="Izvor prihoda"></div>
-    <div class="row">
-      <div><label class="l" for="inote">Opis (neobavezno)</label><input id="inote" placeholder="npr. narudžba torbice, članak…" maxlength="80"></div>
-      <div style="flex:0 1 150px"><label class="l" for="idt">Datum</label><input id="idt" type="date"></div>
-    </div>
-    <button class="btn w" type="submit" style="margin-top:12px">Spremi prihod</button>
-    <ul class="list" id="incList"></ul>
-  </form>
 </div></section>
 
 <!-- MJESEC -->
@@ -138,15 +139,15 @@ section[data-tab]{display:none}body[data-tab=unos] [data-tab~=unos],body[data-ta
       <div><label class="l" for="salDan">Dan isplate</label><input id="salDan" type="number" min="1" max="31" placeholder="npr. 15"></div>
       <button class="btn" type="submit">Spremi plaću</button>
     </form>
-    <p class="note">Plaća se računa svaki mjesec. Ako je neki mjesec drukčija (bonus, regres), upiši je u „Dodatni prihod” kao „Plaća (drugi iznos)”.</p>
+    <p class="note">Ovdje upisana plaća računa se automatski svaki mjesec. Ako plaću upišeš u Prihode, za taj mjesec koristi se upisani iznos.</p>
   </div>
   <div class="card">
     <h2 id="balTitle">Bilanca mjeseca</h2>
     <div class="sub">Prihodi minus svi rashodi</div>
     <div class="read" id="balTot">—</div>
     <div class="kv" id="balKv"></div>
-    <h3>Snažna.hr i Luyo</h3>
-    <div class="sub" id="bizTxt"></div>
+    <div id="biz"><h3>Snažna.hr i Luyo</h3>
+    <div class="sub" id="bizTxt"></div></div>
   </div>
   <div class="card">
     <div class="nav" style="justify-content:space-between"><h2 style="margin:0" id="mTitle">Mjesec</h2><div class="nav"><button class="btn g s" data-act="mprev" aria-label="Prethodni mjesec">‹</button><button class="btn g s" data-act="mnext" aria-label="Sljedeći mjesec">›</button><button class="btn s" data-act="exp" data-cur="1">Excel</button></div></div>

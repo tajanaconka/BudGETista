@@ -1,4 +1,4 @@
-const CACHE='budgetista-v1';
+const CACHE='budgetista-v2';
 const CORE=['./','index.html','app.js','manifest.json','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE).then(()=>c.add(XLSX_URL).catch(()=>{}))).then(()=>self.skipWaiting()))});

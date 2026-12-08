@@ -18,7 +18,7 @@ const dim=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate
 function addMonth(s,dan){let[y,m]=s.split('-').map(Number);m++;if(m>12){m=1;y++}const d=new Date(y,m,0).getDate();return y+'-'+pad(m)+'-'+pad(Math.min(+dan||1,d))}
 const CATS=['Hrana i namirnice','Kafić i izlasci','Prijevoz i gorivo','Kućanstvo i režije','Zdravlje','Odjeća i osobno','Snažna.hr / Luyo','Pokloni','Ostalo'];
 const WANTS=['Kafić i izlasci','Odjeća i osobno','Pokloni'];
-const SRCS=['Snažna.hr','Luyo','Honorar / freelance','Plaća (drugi iznos)','Ostalo'];
+const SRCS=['Plaća','Honorari','Ostalo'];
 const isSal=c=>c==='Plaća'||c==='Plaća (drugi iznos)';
 const SHADES=['#111214','#3a3d42','#5f636a','#868a91','#a9adb3','#4b4f55','#73777e','#9a9ea4'];
 const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?n:NaN};
@@ -36,7 +36,7 @@ const store={
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 let zoki=store.get('debts/zoki')?.items||[],zkind='posudba',salary=store.get('config/salary')||{},loans=store.get('config/loans')?.items||[];
-let curM=today().slice(0,7),viewM=curM,cat=CATS[0],src=SRCS[1],editId=null,delArm=null;
+let curM=today().slice(0,7),viewM=curM,cat=CATS[0],src=SRCS[0],editId=null,delArm=null;
 const months={};
 const loadM=k=>{if(!months[k]){const d=store.get('expenses/'+k);months[k]={items:d?.items||[],income:d?.income||[]}}return months[k]};
 const M=k=>loadM(k);
@@ -136,12 +136,12 @@ function renderMonth(){
   $('#lTitle').textContent='Troškovi · '+monName(viewM);
   $('#mList').innerHTML=items.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id)).map(e=>li(e,viewM,true)).join('')||'<li class="sub">Još ništa.</li>';
   const inc=M(curM).income,I=incFor(viewM),zr=zRepaidFor(viewM),bal=r2(I-v-f.all-zr);
-  $('#incList').innerHTML=inc.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(e=>li(e,curM,true,true)).join('')||'<li class="sub">Za '+esc(monName(curM))+' još nema dodatnih prihoda.</li>';
+  $('#incList').innerHTML=inc.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(e=>li(e,curM,true,true)).join('')||'<li class="sub">Za '+esc(monName(curM))+' još nema upisanih prihoda.</li>';
   $('#balTitle').textContent='Bilanca · '+monName(viewM);
   signed($('#balTot'),bal);
-  $('#balKv').innerHTML=`<div><span class="sub">Plaća</span><b class="pos">${eur(salFor(viewM).a)}</b></div><div><span class="sub">Dodatni prihodi</span><b class="pos">${eur(extraFor(viewM))}</b></div><div><span class="sub">Rashodi</span><b class="neg">${eur(v+f.all+zr)}</b></div>`;
+  $('#balKv').innerHTML=`<div><span class="sub">Plaća</span><b class="pos">${eur(salFor(viewM).a)}</b></div><div><span class="sub">Honorari i ostalo</span><b class="pos">${eur(extraFor(viewM))}</b></div><div><span class="sub">Rashodi</span><b class="neg">${eur(v+f.all+zr)}</b></div>`;
   const vi=m.income,bizIn=sum(vi.filter(e=>e.c==='Snažna.hr'||e.c==='Luyo')),bizOut=sum(items.filter(e=>e.c==='Snažna.hr / Luyo')),bz=r2(bizIn-bizOut);
-  $('#bizTxt').innerHTML=(bizIn||bizOut)?`Prihod ${eur(bizIn)} − troškovi ${eur(bizOut)} = <b class="${bz<0?'neg':'pos'}">${bz>0?'+':''}${eur(bz)}</b>`:'Još nema prihoda ni troškova za projekte u ovom mjesecu.';
+  $('#biz').hidden=!(bizIn||bizOut);$('#bizTxt').innerHTML=(bizIn||bizOut)?`Prihod ${eur(bizIn)} − troškovi ${eur(bizOut)} = <b class="${bz<0?'neg':'pos'}">${bz>0?'+':''}${eur(bz)}</b>`:'Još nema prihoda ni troškova za projekte u ovom mjesecu.';
 }
 function renderSalary(){
   const k=viewM,S=salFor(k),X=extraFor(k),I=r2(S.a+X),zr=zRepaidFor(k),f=r2(fixedFor(k).all+zr),v=sum(M(k).items),out=r2(f+v),left=r2(I-out);
@@ -151,7 +151,7 @@ function renderSalary(){
   signed($('#salLeft'),left);
   if(k===curM){const dl=dim(k)-+today().slice(8)+1;$('#salDay').textContent=left>0?`Do kraja mjeseca (${dl} ${dl===1?'dan':'dana'}) možeš trošiti još oko ${eur(left/dl)} dnevno.`:'Rashodi su već veći od prihoda ovog mjeseca.'}
   else $('#salDay').textContent=k<curM?'Završeni mjesec.':'Rate su unaprijed uračunate.';
-  $('#salKv').innerHTML=`<div><span class="sub">Plaća${S.man?' (upisana)':''}${salary.dan&&!S.man?' · '+esc(salary.dan)+'. u mj.':''}</span><b class="pos">${eur(S.a)}</b></div>${X?`<div><span class="sub">Dodatni prihodi</span><b class="pos">+${eur(X)}</b></div>`:''}<div><span class="sub">Rate i fiksno${zr?' (uklj. '+eur(zr)+' Zoki)':''}</span><b class="neg">−${eur(f)}</b></div><div><span class="sub">Svakodnevni troškovi</span><b class="neg">−${eur(v)}</b></div>`;
+  $('#salKv').innerHTML=`<div><span class="sub">Plaća${S.man?' (upisana)':''}${salary.dan&&!S.man?' · '+esc(salary.dan)+'. u mj.':''}</span><b class="pos">${eur(S.a)}</b></div>${X?`<div><span class="sub">Honorari i ostalo</span><b class="pos">+${eur(X)}</b></div>`:''}<div><span class="sub">Rate i fiksno${zr?' (uklj. '+eur(zr)+' Zoki)':''}</span><b class="neg">−${eur(f)}</b></div><div><span class="sub">Svakodnevni troškovi</span><b class="neg">−${eur(v)}</b></div>`;
   const base=Math.max(I,out)||1,seg=[['Rate i fiksno',f,'var(--ink)'],['Svakodnevni troškovi',v,'var(--mute)'],[left<0?'Prekoračenje':'Ostaje',Math.abs(left),left<0?'var(--neg)':'var(--pos)']];
   $('#meter').innerHTML=seg.map(([n,a,c])=>`<i style="width:${(a/base*100).toFixed(2)}%;background:${c}" title="${n}"></i>`).join('');
   $('#meterLeg').innerHTML=seg.map(([n,a,c])=>`<span style="--c:${c}">${n} ${eur(a)}</span>`).join('');
@@ -226,7 +226,7 @@ async function exportXlsx(k){
   const a=analysis(k),strip=s=>s.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
   const sheet=(rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));return ws};
   const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,sheet([['Pregled za',cap(monName(k))],[],['Plaća',salFor(k).a],['Dodatni prihodi',extraFor(k)],['Prihodi ukupno',I],['Svakodnevni troškovi',V],['Rate i fiksni troškovi',f.all],['Vraćeno Zoki',zRepaidFor(k)],['Ukupno rashodi',r2(V+f.all+zRepaidFor(k))],['Ostaje od plaće (bilanca)',r2(I-V-f.all-zRepaidFor(k))],['Posuđeno od Zoki ovaj mjesec',zBorrowFor(k)],[],['Ukupni dug kredita (na dan izvoza)',sum(loans.filter(l=>l.tip!=='fiksni'),l=>l.glavnica)],['Dug prema Zoki (na dan izvoza)',zBal()],[],['Prijedlozi uštede'],...a.tips.map(x=>[strip(x.t)])],[34,80]),'Sažetak');
+  XLSX.utils.book_append_sheet(wb,sheet([['Pregled za',cap(monName(k))],[],['Plaća',salFor(k).a],['Honorari i ostalo',extraFor(k)],['Prihodi ukupno',I],['Svakodnevni troškovi',V],['Rate i fiksni troškovi',f.all],['Vraćeno Zoki',zRepaidFor(k)],['Ukupno rashodi',r2(V+f.all+zRepaidFor(k))],['Ostaje od plaće (bilanca)',r2(I-V-f.all-zRepaidFor(k))],['Posuđeno od Zoki ovaj mjesec',zBorrowFor(k)],[],['Ukupni dug kredita (na dan izvoza)',sum(loans.filter(l=>l.tip!=='fiksni'),l=>l.glavnica)],['Dug prema Zoki (na dan izvoza)',zBal()],[],['Prijedlozi uštede'],...a.tips.map(x=>[strip(x.t)])],[34,80]),'Sažetak');
   XLSX.utils.book_append_sheet(wb,sheet([['Datum','Kategorija','Opis','Iznos (€)'],...items.map(e=>[fmtD(e.d),e.c,e.n||'',e.a]),[],['','','Ukupno',V]],[14,22,36,12]),'Troškovi');
   XLSX.utils.book_append_sheet(wb,sheet([['Kategorija','Iznos (€)','Udio %'],...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,x])=>[c,r2(x),V?Math.round(x/V*1000)/10:0])],[24,12,10]),'Po kategorijama');
   XLSX.utils.book_append_sheet(wb,sheet([['Datum','Izvor','Opis','Iznos (€)'],...inc.map(e=>[fmtD(e.d),e.c,e.n||'',e.a]),[],['','','Ukupno',I]],[14,22,36,12]),'Prihodi');
