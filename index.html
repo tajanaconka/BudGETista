@@ -102,6 +102,7 @@ section[data-tab]{display:none}body[data-tab=unos] [data-tab~=unos],body[data-ta
     <label class="l" for="iamt">Iznos</label>
     <div class="amt sm"><input id="iamt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
     <div class="chips" id="srcs" role="group" aria-label="Izvor prihoda"></div>
+    <div class="row" id="srcAdd" hidden style="margin:-4px 0 16px"><div><label class="l" for="srcNew">Novi izvor prihoda</label><input id="srcNew" maxlength="30" placeholder="npr. Luyo, najam…"></div><button class="btn g" type="button" data-act="srcadd">Dodaj</button></div>
     <div class="row">
       <div><label class="l" for="inote">Opis (neobavezno)</label><input id="inote" placeholder="npr. plaća za studeni, honorar…" maxlength="80"></div>
       <div style="flex:0 1 150px"><label class="l" for="idt">Datum</label><input id="idt" type="date"></div>

@@ -18,7 +18,7 @@ const dim=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate
 function addMonth(s,dan){let[y,m]=s.split('-').map(Number);m++;if(m>12){m=1;y++}const d=new Date(y,m,0).getDate();return y+'-'+pad(m)+'-'+pad(Math.min(+dan||1,d))}
 const CATS=['Hrana i namirnice','Kafić i izlasci','Prijevoz i gorivo','Kućanstvo i režije','Zdravlje','Odjeća i osobno','Snažna.hr / Luyo','Pokloni','Ostalo'];
 const WANTS=['Kafić i izlasci','Odjeća i osobno','Pokloni'];
-const SRCS=['Plaća','Honorari','Ostalo'];
+const DEF_SRCS=['Plaća','Honorari','Ostalo'];
 const isSal=c=>c==='Plaća'||c==='Plaća (drugi iznos)';
 const SHADES=['#111214','#3a3d42','#5f636a','#868a91','#a9adb3','#4b4f55','#73777e','#9a9ea4'];
 const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?n:NaN};
@@ -36,6 +36,8 @@ const store={
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 let zoki=store.get('debts/zoki')?.items||[],zkind='posudba',salary=store.get('config/salary')||{},loans=store.get('config/loans')?.items||[];
+let SRCS=(()=>{const v=localStorage.getItem('budgetista:config/sources');try{const a=v&&JSON.parse(v).items;return Array.isArray(a)&&a.length?a:DEF_SRCS.slice()}catch{return DEF_SRCS.slice()}})(),srcEdit=false;
+if(!SRCS.includes('Plaća'))SRCS.unshift('Plaća');
 let curM=today().slice(0,7),viewM=curM,cat=CATS[0],src=SRCS[0],editId=null,delArm=null;
 const months={};
 const loadM=k=>{if(!months[k]){const d=store.get('expenses/'+k);months[k]={items:d?.items||[],income:d?.income||[]}}return months[k]};
@@ -43,6 +45,7 @@ const M=k=>loadM(k);
 const safe=fn=>{try{fn()}catch(e){flash('Spremanje nije uspjelo — memorija mobitela je možda puna.')}};
 const saveLoans=()=>safe(()=>store.set('config/loans',{items:clone(loans),updated:new Date().toISOString()}));
 const saveMonth=k=>safe(()=>store.set('expenses/'+k,clone(months[k])));
+const saveSrcs=()=>safe(()=>store.set('config/sources',{items:SRCS.slice()}));
 const saveZoki=()=>safe(()=>store.set('debts/zoki',{items:clone(zoki),updated:new Date().toISOString()}));
 let ft;function flash(t){const f=$('#flash');f.textContent=t;f.classList.add('on');clearTimeout(ft);ft=setTimeout(()=>f.classList.remove('on'),2600)}
 
@@ -134,7 +137,9 @@ function render(){
   const t=today();
   $('#hdr').textContent=cap(new Date().toLocaleDateString('hr-HR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
   $('#cats').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
-  $('#srcs').innerHTML=SRCS.map(c=>`<button type="button" class="chip" data-src="${esc(c)}" aria-pressed="${c===src}">${esc(c)}</button>`).join('');
+  if(!SRCS.includes(src))src=SRCS[0];
+  $('#srcs').innerHTML=SRCS.map(c=>srcEdit&&c!=='Plaća'?`<button type="button" class="chip" data-srcdel="${esc(c)}" aria-label="Obriši izvor ${esc(c)}">${esc(c)} <span class="neg">×</span></button>`:`<button type="button" class="chip" data-src="${esc(c)}" aria-pressed="${!srcEdit&&c===src}">${esc(c)}</button>`).join('')+`<button type="button" class="chip" data-act="srcedit" style="border-style:dashed">${srcEdit?'Gotovo':'+ Uredi izvore'}</button>`;
+  $('#srcAdd').hidden=!srcEdit;
   const td=M(curM).items.filter(e=>e.d===t);
   $('#tdTot').textContent=eur(sum(td));$('#tdTot').className='read '+(sum(td)>0?'neg':'');
   $('#tdStat').textContent=td.length?`${td.length} ${td.length===1?'unos':'unosa'} danas`:'Danas još nema unosa.';
@@ -277,7 +282,7 @@ async function restore(file){
     if(!d||d.app!=='budgetista'||typeof d.docs!=='object')return flash('Ovo nije Budgetista kopija.');
     if(!confirm('Učitati kopiju od '+fmtD(String(d.created||'').slice(0,10))+'? Trenutni podaci na mobitelu bit će zamijenjeni.'))return;
     for(const k of store.keys())if(!k.startsWith('meta/'))localStorage.removeItem(PFX+k);
-    for(const [k,v] of Object.entries(d.docs))if(/^(expenses\/\d{4}-\d{2}|config\/(loans|salary)|debts\/zoki)$/.test(k))store.set(k,v);
+    for(const [k,v] of Object.entries(d.docs))if(/^(expenses\/\d{4}-\d{2}|config\/(loans|salary|sources)|debts\/zoki)$/.test(k))store.set(k,v);
     location.reload();
   }catch{flash('Kopiju nije moguće pročitati.')}
 }
@@ -298,6 +303,7 @@ $('#fi').addEventListener('submit',ev=>{
   $('#iamt').value='';$('#inote').value='';$('#iamt').blur();flash('Prihod spremljen: +'+eur(a));
 });
 $('#simX').addEventListener('input',renderAnalysis);
+$('#srcNew').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();document.querySelector('[data-act=srcadd]').click()}});
 $('#restoreFile').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f)restore(f)});
 $('#salForm').addEventListener('submit',ev=>{
   ev.preventDefault();const a=num($('#salAmt').value);if(!(a>0))return flash('Upiši iznos plaće.');
@@ -320,6 +326,7 @@ document.addEventListener('click',ev=>{
   if(b.dataset.cat){cat=b.dataset.cat;render();return}
   if(b.dataset.src){src=b.dataset.src;render();return}
   if(b.dataset.ord){ordBy=b.dataset.ord;store.set('meta/ordBy',ordBy);render();return}
+  if(b.dataset.srcdel){if(srcEdit)SRCS=SRCS.filter(x=>x!==b.dataset.srcdel);saveSrcs();render();flash('Izvor obrisan. Stari unosi ostaju.');return}
   if(b.dataset.zk){zkind=b.dataset.zk;render();return}
   if(b.dataset.zdel){zoki=zoki.filter(e=>e.id!==b.dataset.zdel);saveZoki();render();flash('Obrisano.');return}
   if(b.dataset.edit){editId=b.dataset.edit;delArm=null;$('#ed').classList.remove('on');renderEdit();$('#ed').scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -328,6 +335,8 @@ document.addEventListener('click',ev=>{
   if(act==='mprev'||act==='mnext'){viewM=shiftM(viewM,act==='mprev'?-1:1);render();return}
   if(act==='exp'){exportXlsx(b.dataset.cur?viewM:(b.dataset.m||viewM));return}
   if(act==='applyOrd'){const L=orderedLoans();L.forEach((l,i)=>l.prioritet=i+1);saveLoans();render();flash('Prioriteti postavljeni: prvo '+(L[0]?L[0].naziv:''));return}
+  if(act==='srcedit'){srcEdit=!srcEdit;render();if(srcEdit)$('#srcNew').focus();return}
+  if(act==='srcadd'){const n=$('#srcNew').value.trim().slice(0,30);if(!n)return flash('Upiši naziv izvora.');if(SRCS.some(x=>x.toLowerCase()===n.toLowerCase()))return flash('Taj izvor već postoji.');SRCS.push(n);src=n;saveSrcs();$('#srcNew').value='';render();flash('Dodan izvor: '+n);return}
   if(act==='backup'){backup();return}
   if(act==='restore'){$('#restoreFile').click();return}
   if(act==='saledit'){const fm=$('#salForm');fm.hidden=!fm.hidden;if(!fm.hidden){$('#salAmt').value=salary.iznos?String(salary.iznos).replace('.',','):'';$('#salDan').value=salary.dan||'';$('#salAmt').focus()}return}
