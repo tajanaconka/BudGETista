@@ -104,6 +104,30 @@ function analysis(k){
   return{tips,V,avg,proj,top,inc,fix};
 }
 
+
+/* ---- redoslijed otplate ---- */
+const ORD=[
+ ['kamata','Kamata','Najveća kamata prvo. Ovako platiš najmanje kamata ukupno — matematički najisplativije.',(a,b)=>(+b.kamata||0)-(+a.kamata||0)||a.glavnica-b.glavnica],
+ ['glavnica','Glavnica','Najmanji dug prvo. Brzo zatvaraš kredite jedan po jedan i oslobađaš rate — dobro za motivaciju.',(a,b)=>a.glavnica-b.glavnica],
+ ['rata','Rata','Najveća rata prvo. Kad ga zatvoriš, mjesečno se oslobađa najviše novca.',(a,b)=>(+b.rata||0)-(+a.rata||0)],
+ ['ostalo','Preostalo rata','Najkraće preostalo prvo. Kredit koji ionako uskoro završava zatvoriš izvanrednom uplatom i odmah dobiješ slobodnu ratu.',(a,b)=>(+a.ostalo||0)-(+b.ostalo||0)]
+];
+let ordBy=store.get('meta/ordBy')||'kamata';
+const intLeft=l=>{const s=simulate(l.glavnica,l.kamata,+l.rata||0,0);return s?s.int:null};
+function orderedLoans(){const o=ORD.find(x=>x[0]===ordBy)||ORD[0];return loans.filter(l=>l.tip!=='fiksni'&&l.glavnica>0).sort(o[3])}
+function renderOrder(){
+  $('#ordBy').innerHTML=ORD.map(([k,t])=>`<button type="button" class="chip" data-ord="${k}" aria-pressed="${k===ordBy}">${t}</button>`).join('');
+  const L=orderedLoans(),o=ORD.find(x=>x[0]===ordBy)||ORD[0];
+  if(!L.length){$('#ordTop').textContent='—';$('#ordWhy').textContent='Unesi kredite i kartice u kartici Dugovi (glavnica, rata, kamata, broj rata) i ovdje ćeš dobiti preporuku.';$('#ordList').innerHTML='';$('#ordApply').hidden=true;return}
+  const f=L[0],hi=loans.filter(l=>l.tip!=='fiksni'&&l.glavnica>0).sort(ORD[0][3])[0];
+  $('#ordTop').textContent='Prvo: '+f.naziv;
+  let why=o[2];
+  if(ordBy!=='kamata'&&hi&&hi.id!==f.id&&(+hi.kamata||0)>(+f.kamata||0))why+=` Napomena: najveću kamatu ima ${hi.naziv} (${hi.kamata} %), pa po kamati ostaje najisplativiji izbor.`;
+  $('#ordWhy').textContent=why;
+  $('#ordList').innerHTML=L.map((l,i)=>{const il=intLeft(l);return `<li><span><b>${i+1}. ${esc(l.naziv)}</b><br><span class="sub">kamata ${esc(+l.kamata||0)} % · rata ${eur(l.rata)} · još ${esc(l.ostalo||0)} rata${il!=null?' · kamate do kraja ~'+eur0(il):''}</span></span><span class="a neg">${eur(l.glavnica)}</span></li>`}).join('');
+  $('#ordApply').hidden=false;
+}
+
 /* ---- render ---- */
 const signed=(el,v)=>{el.textContent=(v>0?'+':v<0?'−':'')+eur(Math.abs(v));el.className='read '+(v<0?'neg':v>0?'pos':'')};
 function render(){
@@ -124,7 +148,7 @@ function render(){
   $('#znames').innerHTML=people().map(([n])=>`<option value="${esc(n)}">`).join('');
   $('#zKv').innerHTML=people().filter(([,v])=>v!==0).map(([n,v])=>`<div><span class="sub">${esc(n)}</span><b class="${v>0?'neg':'pos'}">${v<0?'više vraćeno ':''}${eur(Math.abs(v))}</b></div>`).join('')+`<div><span class="sub">Ukupno posuđeno</span><b>${eur(sum(zoki.filter(e=>e.t==='posudba')))}</b></div><div><span class="sub">Ukupno vraćeno</span><b class="pos">${eur(sum(zoki.filter(e=>e.t==='povrat')))}</b></div>`+(zb<0?`<div><span class="sub">Više vraćeno za</span><b>${eur(-zb)}</b></div>`:'');
   $('#zList').innerHTML=zoki.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id)).map(e=>`<li><span>${fmtD(e.d)} · <b>${esc(who(e))}</b> · ${e.t==='posudba'?'posudba':'povrat'}${e.n?' · <span class="sub">'+esc(e.n)+'</span>':''}</span><span><span class="a ${e.t==='posudba'?'neg':'pos'}">${e.t==='posudba'?'+':'−'}${eur(e.a)}</span> <button class="x" data-zdel="${esc(e.id)}" aria-label="Obriši">×</button></span></li>`).join('')||'<li class="sub">Još nema unosa.</li>';
-  renderMonth();renderSalary();renderLoans();renderAnalysis();
+  renderMonth();renderSalary();renderLoans();renderAnalysis();renderOrder();
   const lb=store.get('meta/lastBackup');$('#lastBackup').textContent=lb?'Zadnja kopija: '+fmtD(lb):'Kopija još nije spremljena.';
 }
 const li=(e,k,showDate,inc)=>`<li><span>${showDate?fmtD(e.d)+' · ':''}${esc(e.c)}${e.n?' · <span class="sub">'+esc(e.n)+'</span>':''}</span><span><span class="a ${inc?'pos':'neg'}">${inc?'+':'−'}${eur(e.a)}</span> <button class="x" data-del="${esc(e.id)}" data-m="${esc(k)}" ${inc?'data-inc="1"':''} aria-label="Obriši">×</button></span></li>`;
@@ -295,6 +319,7 @@ document.addEventListener('click',ev=>{
   if(b.dataset.go){go(b.dataset.go);return}
   if(b.dataset.cat){cat=b.dataset.cat;render();return}
   if(b.dataset.src){src=b.dataset.src;render();return}
+  if(b.dataset.ord){ordBy=b.dataset.ord;store.set('meta/ordBy',ordBy);render();return}
   if(b.dataset.zk){zkind=b.dataset.zk;render();return}
   if(b.dataset.zdel){zoki=zoki.filter(e=>e.id!==b.dataset.zdel);saveZoki();render();flash('Obrisano.');return}
   if(b.dataset.edit){editId=b.dataset.edit;delArm=null;$('#ed').classList.remove('on');renderEdit();$('#ed').scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -302,6 +327,7 @@ document.addEventListener('click',ev=>{
   const act=b.dataset.act;if(!act)return;
   if(act==='mprev'||act==='mnext'){viewM=shiftM(viewM,act==='mprev'?-1:1);render();return}
   if(act==='exp'){exportXlsx(b.dataset.cur?viewM:(b.dataset.m||viewM));return}
+  if(act==='applyOrd'){const L=orderedLoans();L.forEach((l,i)=>l.prioritet=i+1);saveLoans();render();flash('Prioriteti postavljeni: prvo '+(L[0]?L[0].naziv:''));return}
   if(act==='backup'){backup();return}
   if(act==='restore'){$('#restoreFile').click();return}
   if(act==='saledit'){const fm=$('#salForm');fm.hidden=!fm.hidden;if(!fm.hidden){$('#salAmt').value=salary.iznos?String(salary.iznos).replace('.',','):'';$('#salDan').value=salary.dan||'';$('#salAmt').focus()}return}

@@ -50,6 +50,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 ul.list{list-style:none;margin:12px 0 0;padding:0}
 ul.list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 ul.list li .a{white-space:nowrap;font-weight:500}
+ul.list li>span:first-child{flex:1 1 0}ul.list li>span:last-child{flex:0 0 auto}
 .x{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;font-size:20px;min-width:36px;min-height:36px}
 .bars .br{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
 .bars .t{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--ink)}
@@ -196,6 +197,15 @@ section[data-tab]{display:none}body[data-tab=unos] [data-tab~=unos],body[data-ta
 
 <!-- VIŠE -->
 <section class="band" data-tab="vise"><div class="in stack">
+  <div class="card">
+    <h2>Koji kredit prvo isplatiti</h2>
+    <label class="l">Poredaj po</label>
+    <div class="chips" id="ordBy" role="group" aria-label="Poredaj po"></div>
+    <div class="read" id="ordTop" style="font-size:30px;white-space:normal"></div>
+    <p class="sub" id="ordWhy" style="margin-top:8px"></p>
+    <ul class="list" id="ordList"></ul>
+    <div class="row" style="margin-top:12px"><button class="btn g" data-act="applyOrd" id="ordApply">Postavi ovaj redoslijed kao prioritet</button></div>
+  </div>
   <div class="card">
     <h2 id="anTitle">Gdje možeš uštedjeti</h2>
     <ol class="tips" id="tips"></ol>
