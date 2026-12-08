@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="hr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Budgetista</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Budgetista">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f3,#0d0d0e);--panel:light-dark(#ffffff,#18181a);--ink:light-dark(#111214,#f2f2f3);--mute:light-dark(#5c5f66,#9a9da3);--line:light-dark(#d6d8dc,#2c2d31);--acc:var(--ink);--neg:light-dark(#c8231b,#ff5a4f);--pos:light-dark(#1b7a3d,#4cd07d)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.band{padding:12px max(16px,env(safe-area-inset-left))}.in{max-width:720px;margin:0 auto}
+header.band{padding-top:calc(14px + env(safe-area-inset-top))}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 12px;font-weight:600}
+h3{font-size:16px;margin:18px 0 6px;font-weight:600}
+.sub{color:var(--mute);font-size:14px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
+.stack{display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+label.l{display:block;font-size:13px;color:var(--mute);margin:0 0 6px}
+.amt{display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--ink);margin-bottom:16px}
+.amt input{flex:1;font-family:inherit;font-weight:700;font-size:52px;line-height:1.1;border:0;background:transparent;color:var(--ink);padding:4px 0;width:100%;outline:none;min-height:0;border-radius:0}
+.amt.sm input{font-size:38px}
+.amt span{font-size:26px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>*{flex:1 1 140px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;-webkit-appearance:none;appearance:none}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 20px;min-height:46px;cursor:pointer;background:var(--ink);color:var(--bg);flex:0 0 auto}
+.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.s{padding:6px 12px;min-height:36px;font-size:14px}
+.btn.w{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.read{font-size:44px;font-weight:700;line-height:1;white-space:nowrap;letter-spacing:-.02em}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
+.kv b{display:block;font-size:20px;font-weight:600;white-space:nowrap}
+ul.list{list-style:none;margin:12px 0 0;padding:0}
+ul.list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+ul.list li .a{white-space:nowrap;font-weight:500}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;font-size:20px;min-width:36px;min-height:36px}
+.bars .br{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.bars .t{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--ink)}
+.scale{position:relative;display:flex;height:56px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--line) 0 6px,transparent 6px 12px);margin:4px 0 8px}
+.scale i{display:block;height:100%;border-right:2px solid var(--panel)}
+.ptr{position:absolute;top:-26px;transform:translateX(-50%);font-size:13px;font-weight:600;color:var(--pos);white-space:nowrap}
+.ptr::after{content:"";position:absolute;left:50%;top:22px;width:3px;height:60px;background:var(--pos);transform:translateX(-50%)}
+.scaleWrap{position:relative;padding-top:26px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:10px}.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;font-weight:500;color:var(--mute);text-align:right;padding:8px;border-bottom:1px solid var(--ink);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.p1 td:first-child{box-shadow:inset 3px 0 var(--ink)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.tag.o{border-color:var(--ink);color:var(--ink)}
+.meter{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--line);margin-top:16px}.meter i{display:block;height:100%}
+.edit{margin-top:16px;display:none}.edit.on{display:block}
+.edit .row{margin-bottom:10px}
+.nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.banner{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;margin-top:14px}
+.banner.on{display:flex}.banner .btn{background:var(--bg);color:var(--ink)}
+.tips{list-style:none;margin:0;padding:0;counter-reset:t}
+.tips li{padding:12px 0 12px 40px;border-top:1px solid var(--line);position:relative}
+.tips li::before{counter-increment:t;content:counter(t);position:absolute;left:0;top:12px;width:26px;height:26px;border-radius:50%;border:1px solid var(--ink);color:var(--ink);font-size:13px;font-weight:600;display:grid;place-items:center}
+.tips li.hot::before{background:var(--ink);color:var(--bg)}
+.tips b{font-weight:600}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.sim div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.sim b{display:block;font-size:19px;white-space:nowrap}
+#flash{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;z-index:20}
+#flash.on{opacity:1}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+section[data-tab]{display:none}body[data-tab=unos] [data-tab~=unos],body[data-tab=mjesec] [data-tab~=mjesec],body[data-tab=dugovi] [data-tab~=dugovi],body[data-tab=vise] [data-tab~=vise]{display:block}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{background:none;border:0;color:var(--mute);font:inherit;font-size:12px;font-weight:500;display:grid;justify-items:center;gap:2px;padding:6px 0;min-height:50px;cursor:pointer}
+.tabbar svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-current=page]{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){#flash{transition:none}}
+</style></head><body data-tab="unos">
+
+<header class="band"><div class="in"><div class="top"><div><h1>Budgetista</h1><div class="sub" id="hdr">Učitavam…</div></div></div>
+<div class="banner" id="banner"><span id="bannerTxt"></span><button class="btn s" data-act="exp" id="bannerBtn">Preuzmi Excel</button></div></div></header>
+
+<!-- UNOS -->
+<section class="band" data-tab="unos"><div class="in stack">
+  <form class="card" id="f">
+    <label class="l" for="amt">Koliko si potrošila?</label>
+    <div class="amt"><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+    <div class="chips" id="cats" role="group" aria-label="Kategorija"></div>
+    <div class="row">
+      <div><label class="l" for="note">Opis (neobavezno)</label><input id="note" placeholder="npr. Konzum, gorivo…" maxlength="80"></div>
+      <div style="flex:0 1 150px"><label class="l" for="dt">Datum</label><input id="dt" type="date"></div>
+    </div>
+    <button class="btn w" type="submit" style="margin-top:12px">Spremi trošak</button>
+  </form>
+  <div class="card">
+    <div class="sub">Danas potrošeno</div>
+    <div class="read" id="tdTot">0,00 €</div>
+    <div class="sub" id="tdStat" style="margin-top:8px"></div>
+    <ul class="list" id="tdList"></ul>
+  </div>
+  <form class="card" id="fi">
+    <h2>Dodatni prihod</h2>
+    <label class="l" for="iamt">Iznos</label>
+    <div class="amt sm"><input id="iamt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+    <div class="chips" id="srcs" role="group" aria-label="Izvor prihoda"></div>
+    <div class="row">
+      <div><label class="l" for="inote">Opis (neobavezno)</label><input id="inote" placeholder="npr. narudžba torbice, članak…" maxlength="80"></div>
+      <div style="flex:0 1 150px"><label class="l" for="idt">Datum</label><input id="idt" type="date"></div>
+    </div>
+    <button class="btn w" type="submit" style="margin-top:12px">Spremi prihod</button>
+    <ul class="list" id="incList"></ul>
+  </form>
+</div></section>
+
+<!-- MJESEC -->
+<section class="band" data-tab="mjesec"><div class="in stack">
+  <div class="card">
+    <div class="nav" style="justify-content:space-between"><h2 style="margin:0" id="salTitle">Plaća</h2><button class="btn g s" data-act="saledit">Uredi plaću</button></div>
+    <div style="margin-top:12px"><div class="sub" id="salLbl">Od plaće ostaje</div><div class="read" id="salLeft">—</div><div class="sub" id="salDay" style="margin-top:8px"></div></div>
+    <div class="kv" id="salKv"></div>
+    <div class="meter" id="meter"></div><div class="legend" id="meterLeg"></div>
+    <form class="row" id="salForm" hidden style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
+      <div><label class="l" for="salAmt">Neto plaća (€)</label><input id="salAmt" inputmode="decimal" placeholder="npr. 1.450,00"></div>
+      <div><label class="l" for="salDan">Dan isplate</label><input id="salDan" type="number" min="1" max="31" placeholder="npr. 15"></div>
+      <button class="btn" type="submit">Spremi plaću</button>
+    </form>
+    <p class="note">Plaća se računa svaki mjesec. Ako je neki mjesec drukčija (bonus, regres), upiši je u „Dodatni prihod” kao „Plaća (drugi iznos)”.</p>
+  </div>
+  <div class="card">
+    <h2 id="balTitle">Bilanca mjeseca</h2>
+    <div class="sub">Prihodi minus svi rashodi</div>
+    <div class="read" id="balTot">—</div>
+    <div class="kv" id="balKv"></div>
+    <h3>Snažna.hr i Luyo</h3>
+    <div class="sub" id="bizTxt"></div>
+  </div>
+  <div class="card">
+    <div class="nav" style="justify-content:space-between"><h2 style="margin:0" id="mTitle">Mjesec</h2><div class="nav"><button class="btn g s" data-act="mprev" aria-label="Prethodni mjesec">‹</button><button class="btn g s" data-act="mnext" aria-label="Sljedeći mjesec">›</button><button class="btn s" data-act="exp" data-cur="1">Excel</button></div></div>
+    <div class="kv" id="mKv"></div>
+    <div class="bars" id="mBars"></div>
+  </div>
+  <div class="card"><h2 id="lTitle">Svi troškovi u mjesecu</h2><ul class="list" id="mList"></ul></div>
+</div></section>
+
+<!-- DUGOVI -->
+<section class="band" data-tab="dugovi"><div class="in stack">
+  <div class="card">
+    <h2>Ukupni dug</h2>
+    <div class="read neg" id="debtTot">—</div>
+    <div class="sub" id="debtSub"></div>
+    <div class="scaleWrap"><div class="scale" id="scale"></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="card">
+    <div class="nav" style="justify-content:space-between"><h2 style="margin:0">Krediti i fiksni troškovi</h2><button class="btn g s" data-act="add">+ Dodaj</button></div>
+    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Naziv</th><th>Glavnica</th><th>Rata</th><th>Kamata</th><th>Preostalo rata</th><th>Sljedeća rata</th><th>Zadnja rata</th><th>Prioritet</th><th></th></tr></thead><tbody id="loans"></tbody></table></div>
+    <p class="note">Na dan dospijeća rata se sama knjiži: preostali broj rata pada za 1, a glavnica za iznos rate umanjen za mjesečnu kamatu.</p>
+    <form class="edit card" id="ed"></form>
+  </div>
+  <form class="card" id="fz">
+    <h2>Posudbe od Zoki</h2>
+    <div class="chips" id="zkind" role="group" aria-label="Vrsta"></div>
+    <label class="l" for="zamt">Iznos</label>
+    <div class="amt sm"><input id="zamt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+    <div class="row">
+      <div><label class="l" for="znote">Opis (neobavezno)</label><input id="znote" placeholder="npr. za režije, za auto…" maxlength="80"></div>
+      <div style="flex:0 1 150px"><label class="l" for="zdt">Datum</label><input id="zdt" type="date"></div>
+    </div>
+    <button class="btn w" type="submit" style="margin-top:12px">Spremi</button>
+  </form>
+  <div class="card">
+    <div class="sub">Dugujem Zoki</div>
+    <div class="read" id="zTot">0,00 €</div>
+    <div class="kv" id="zKv"></div>
+    <ul class="list" id="zList"></ul>
+  </div>
+  <div class="card"><h2>Zadnja knjiženja rata</h2><ul class="list" id="hist"></ul></div>
+</div></section>
+
+<!-- VIŠE -->
+<section class="band" data-tab="vise"><div class="in stack">
+  <div class="card">
+    <h2 id="anTitle">Gdje možeš uštedjeti</h2>
+    <ol class="tips" id="tips"></ol>
+    <h3>Brža otplata: <span id="simName"></span></h3>
+    <div class="row"><div><label class="l" for="simX">Dodatno mjesečno (€)</label><input id="simX" inputmode="decimal" value="50"></div></div>
+    <div class="sim" id="sim"></div>
+  </div>
+  <div class="card">
+    <h2>Sigurnosna kopija</h2>
+    <p class="sub" style="margin-top:0">Podaci se čuvaju samo na ovom mobitelu. Jednom tjedno spremi kopiju u Datoteke ili iCloud Drive, da ništa ne izgubiš ako promijeniš mobitel.</p>
+    <div class="row"><button class="btn" data-act="backup">Spremi kopiju</button><button class="btn g" data-act="restore">Učitaj kopiju</button></div>
+    <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+    <p class="note" id="lastBackup"></p>
+  </div>
+</div></section>
+
+<nav class="tabbar" aria-label="Glavni izbornik">
+  <button data-go="unos" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Unos</button>
+  <button data-go="mjesec"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Mjesec</button>
+  <button data-go="dugovi"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Dugovi</button>
+  <button data-go="vise"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>Savjeti</button>
+</nav>
+<div id="flash" role="status"></div>
+
+<script src="app.js"></script>
+</body></html>
