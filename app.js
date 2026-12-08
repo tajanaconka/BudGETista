@@ -131,6 +131,35 @@ function renderOrder(){
   $('#ordApply').hidden=false;
 }
 
+
+/* ---- slanje Claudeu ---- */
+async function sendClaude(){
+  const k=viewM,m=M(k),a=analysis(k),S=salFor(k),f=fixedFor(k);
+  const L=loans.filter(l=>l.tip!=='fiksni'&&l.glavnica>0).map(l=>`- ${l.naziv}: glavnica ${eur(l.glavnica)}, rata ${eur(l.rata)}, kamata ${+l.kamata||0} %, još ${l.ostalo||0} rata`).join('\n')||'- nema';
+  const F=loans.filter(l=>l.tip==='fiksni'&&l.rata>0).map(l=>`- ${l.naziv}: ${eur(l.rata)}`).join('\n')||'- nema';
+  const C=a.top.map(([c,x])=>`- ${c}: ${eur(x)}`).join('\n')||'- nema';
+  const I=m.income.map(e=>`- ${e.c}${e.n?' ('+e.n+')':''}: ${eur(e.a)}`).join('\n')||'- nema';
+  const P=people().filter(([,v])=>v>0).map(([n,v])=>`- ${n}: ${eur(v)}`).join('\n')||'- nema';
+  const t=`Pomozi mi s kućnim budžetom. Podaci iz moje aplikacije Budgetista za ${monName(k)}:
+
+Plaća: ${eur(S.a)}
+Ostali prihodi:
+${I}
+Svakodnevni troškovi po kategorijama (ukupno ${eur(a.V)}):
+${C}
+Rate i fiksni troškovi ovaj mjesec: ${eur(f.all)}
+Krediti:
+${L}
+Fiksni troškovi:
+${F}
+Posudbe (dugujem):
+${P}
+
+Napiši kratko i konkretno: 1) gdje mogu uštedjeti ovaj mjesec, s iznosima, 2) kojim redom isplaćivati kredite i zašto, 3) 2–3 ideje kako povećati prihode.`;
+  try{await navigator.clipboard.writeText(t);flash('Kopirano — ako Claude ne prikaže tekst, samo ga zalijepi.')}catch{}
+  location.href='https://claude.ai/new?q='+encodeURIComponent(t);
+}
+
 /* ---- render ---- */
 const signed=(el,v)=>{el.textContent=(v>0?'+':v<0?'−':'')+eur(Math.abs(v));el.className='read '+(v<0?'neg':v>0?'pos':'')};
 function render(){
@@ -337,6 +366,7 @@ document.addEventListener('click',ev=>{
   if(act==='applyOrd'){const L=orderedLoans();L.forEach((l,i)=>l.prioritet=i+1);saveLoans();render();flash('Prioriteti postavljeni: prvo '+(L[0]?L[0].naziv:''));return}
   if(act==='srcedit'){srcEdit=!srcEdit;render();if(srcEdit)$('#srcNew').focus();return}
   if(act==='srcadd'){const n=$('#srcNew').value.trim().slice(0,30);if(!n)return flash('Upiši naziv izvora.');if(SRCS.some(x=>x.toLowerCase()===n.toLowerCase()))return flash('Taj izvor već postoji.');SRCS.push(n);src=n;saveSrcs();$('#srcNew').value='';render();flash('Dodan izvor: '+n);return}
+  if(act==='claude'){sendClaude();return}
   if(act==='backup'){backup();return}
   if(act==='restore'){$('#restoreFile').click();return}
   if(act==='saledit'){const fm=$('#salForm');fm.hidden=!fm.hidden;if(!fm.hidden){$('#salAmt').value=salary.iznos?String(salary.iznos).replace('.',','):'';$('#salDan').value=salary.dan||'';$('#salAmt').focus()}return}
