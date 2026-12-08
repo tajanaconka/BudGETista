@@ -71,6 +71,8 @@ function salFor(k){const man=sum(M(k).income.filter(e=>isSal(e.c)));return man>0
 const extraFor=k=>sum(M(k).income.filter(e=>!isSal(e.c)));
 const zBal=()=>r2(sum(zoki.filter(e=>e.t==='posudba'))-sum(zoki.filter(e=>e.t==='povrat')));
 const zRepaidFor=k=>sum(zoki.filter(e=>e.t==='povrat'&&e.d.slice(0,7)===k));
+const who=e=>e.o||'Bez imena';
+const people=()=>{const m={};for(const e of zoki){const k=who(e);m[k]=r2((m[k]||0)+(e.t==='posudba'?+e.a:-e.a))}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
 const zBorrowFor=k=>sum(zoki.filter(e=>e.t==='posudba'&&e.d.slice(0,7)===k));
 const incFor=k=>r2(salFor(k).a+extraFor(k));
 function simulate(g,kam,rata,extra){const r=(+kam||0)/1200;let n=0,int=0;const pay=rata+extra;if(pay<=g*r)return null;while(g>0.005&&n<600){const i=g*r;int+=i;g=g+i-pay;n++}return{n,int:r2(int)}}
@@ -93,7 +95,7 @@ function analysis(k){
       const up=top.filter(([c,a])=>(a-(pb[c]||0))>10&&a>(pb[c]||0)*1.15).slice(0,3);
       if(up.length)tips.push({t:`U odnosu na ${monName(prevK)} porasli su: ${up.map(([c,a])=>`<b>${esc(c)}</b> (+${eur0(a-(pb[c]||0))})`).join(', ')}.`});}
   }
-  const zb=zBal();if(zb>0)tips.push({t:`Zoki: dug <b>${eur(zb)}</b>${zBorrowFor(k)?`, od toga ${eur(zBorrowFor(k))} posuđeno u ${monName(k)}`:''}. Dogovori fiksni mjesečni povrat (npr. ${eur0(Math.max(20,Math.ceil(zb/10/10)*10))}) i vodi ga kao ratu.`});
+  const zb=zBal();if(zb>0){const ow=people().filter(([,v])=>v>0);tips.push({t:`Posudbe: dug <b>${eur(zb)}</b> (${ow.map(([n,v])=>esc(n)+' '+eur(v)).join(', ')})${zBorrowFor(k)?`, od toga ${eur(zBorrowFor(k))} posuđeno u ${monName(k)}`:''}. Dogovori fiksni mjesečni povrat i vodi ga kao ratu, da posudbe ne postanu stalni izvor za svakodnevne troškove.`})}
   const card=loans.find(l=>l.tip==='kartica'&&l.glavnica>0);
   if(card)tips.push({h:1,t:`<b>${esc(card.naziv)}: ${eur(card.glavnica)}</b>. Ako kartica nosi kamatu, isplati se zatvoriti je prije bilo koje izvanredne uplate kredita.`});
   const soon=loans.filter(l=>l.tip!=='fiksni'&&l.ostalo>0&&l.ostalo<=12).sort((a,b)=>a.ostalo-b.ostalo);
@@ -119,8 +121,9 @@ function render(){
   $('#bannerBtn').dataset.m=bk;
   $('#zkind').innerHTML=[['posudba','Posudila sam'],['povrat','Vratila sam']].map(([v,t])=>`<button type="button" class="chip" data-zk="${v}" aria-pressed="${v===zkind}">${t}</button>`).join('');
   const zb=zBal();$('#zTot').textContent=eur(Math.max(0,zb));$('#zTot').className='read '+(zb>0?'neg':'');
-  $('#zKv').innerHTML=`<div><span class="sub">Ukupno posuđeno</span><b>${eur(sum(zoki.filter(e=>e.t==='posudba')))}</b></div><div><span class="sub">Ukupno vraćeno</span><b class="pos">${eur(sum(zoki.filter(e=>e.t==='povrat')))}</b></div>`+(zb<0?`<div><span class="sub">Više vraćeno za</span><b>${eur(-zb)}</b></div>`:'');
-  $('#zList').innerHTML=zoki.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id)).map(e=>`<li><span>${fmtD(e.d)} · ${e.t==='posudba'?'posudba':'povrat'}${e.n?' · <span class="sub">'+esc(e.n)+'</span>':''}</span><span><span class="a ${e.t==='posudba'?'neg':'pos'}">${e.t==='posudba'?'+':'−'}${eur(e.a)}</span> <button class="x" data-zdel="${esc(e.id)}" aria-label="Obriši">×</button></span></li>`).join('')||'<li class="sub">Još nema unosa.</li>';
+  $('#znames').innerHTML=people().map(([n])=>`<option value="${esc(n)}">`).join('');
+  $('#zKv').innerHTML=people().filter(([,v])=>v!==0).map(([n,v])=>`<div><span class="sub">${esc(n)}</span><b class="${v>0?'neg':'pos'}">${v<0?'više vraćeno ':''}${eur(Math.abs(v))}</b></div>`).join('')+`<div><span class="sub">Ukupno posuđeno</span><b>${eur(sum(zoki.filter(e=>e.t==='posudba')))}</b></div><div><span class="sub">Ukupno vraćeno</span><b class="pos">${eur(sum(zoki.filter(e=>e.t==='povrat')))}</b></div>`+(zb<0?`<div><span class="sub">Više vraćeno za</span><b>${eur(-zb)}</b></div>`:'');
+  $('#zList').innerHTML=zoki.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id)).map(e=>`<li><span>${fmtD(e.d)} · <b>${esc(who(e))}</b> · ${e.t==='posudba'?'posudba':'povrat'}${e.n?' · <span class="sub">'+esc(e.n)+'</span>':''}</span><span><span class="a ${e.t==='posudba'?'neg':'pos'}">${e.t==='posudba'?'+':'−'}${eur(e.a)}</span> <button class="x" data-zdel="${esc(e.id)}" aria-label="Obriši">×</button></span></li>`).join('')||'<li class="sub">Još nema unosa.</li>';
   renderMonth();renderSalary();renderLoans();renderAnalysis();
   const lb=store.get('meta/lastBackup');$('#lastBackup').textContent=lb?'Zadnja kopija: '+fmtD(lb):'Kopija još nije spremljena.';
 }
@@ -151,7 +154,7 @@ function renderSalary(){
   signed($('#salLeft'),left);
   if(k===curM){const dl=dim(k)-+today().slice(8)+1;$('#salDay').textContent=left>0?`Do kraja mjeseca (${dl} ${dl===1?'dan':'dana'}) možeš trošiti još oko ${eur(left/dl)} dnevno.`:'Rashodi su već veći od prihoda ovog mjeseca.'}
   else $('#salDay').textContent=k<curM?'Završeni mjesec.':'Rate su unaprijed uračunate.';
-  $('#salKv').innerHTML=`<div><span class="sub">Plaća${S.man?' (upisana)':''}${salary.dan&&!S.man?' · '+esc(salary.dan)+'. u mj.':''}</span><b class="pos">${eur(S.a)}</b></div>${X?`<div><span class="sub">Honorari i ostalo</span><b class="pos">+${eur(X)}</b></div>`:''}<div><span class="sub">Rate i fiksno${zr?' (uklj. '+eur(zr)+' Zoki)':''}</span><b class="neg">−${eur(f)}</b></div><div><span class="sub">Svakodnevni troškovi</span><b class="neg">−${eur(v)}</b></div>`;
+  $('#salKv').innerHTML=`<div><span class="sub">Plaća${S.man?' (upisana)':''}${salary.dan&&!S.man?' · '+esc(salary.dan)+'. u mj.':''}</span><b class="pos">${eur(S.a)}</b></div>${X?`<div><span class="sub">Honorari i ostalo</span><b class="pos">+${eur(X)}</b></div>`:''}<div><span class="sub">Rate i fiksno${zr?' (uklj. '+eur(zr)+' povrata posudbi)':''}</span><b class="neg">−${eur(f)}</b></div><div><span class="sub">Svakodnevni troškovi</span><b class="neg">−${eur(v)}</b></div>`;
   const base=Math.max(I,out)||1,seg=[['Rate i fiksno',f,'var(--ink)'],['Svakodnevni troškovi',v,'var(--mute)'],[left<0?'Prekoračenje':'Ostaje',Math.abs(left),left<0?'var(--neg)':'var(--pos)']];
   $('#meter').innerHTML=seg.map(([n,a,c])=>`<i style="width:${(a/base*100).toFixed(2)}%;background:${c}" title="${n}"></i>`).join('');
   $('#meterLeg').innerHTML=seg.map(([n,a,c])=>`<span style="--c:${c}">${n} ${eur(a)}</span>`).join('');
@@ -169,7 +172,7 @@ function renderAnalysis(){
   $('#sim').innerHTML=`<div><span class="sub">Otplaćen za</span><b>${s.n} mj</b><span class="sub">umjesto ${b.n} (${fmtM(end)})</span></div><div><span class="sub">Ušteda na kamatama</span><b class="pos">+${eur(b.int-s.int)}</b></div><div><span class="sub">Nakon toga slobodno</span><b class="pos">${eur(+p.rata+x)}/mj</b></div>`;
 }
 function renderLoans(){
-  const zb=zBal(),debts=[...loans.filter(l=>l.tip!=='fiksni'),...(zb>0||zoki.length?[{naziv:'Zoki',glavnica:Math.max(0,zb),g0:sum(zoki.filter(e=>e.t==='posudba')),prioritet:0}]:[])];
+  const zb=zBal(),debts=[...loans.filter(l=>l.tip!=='fiksni'),...people().map(([n,v])=>({naziv:n,glavnica:Math.max(0,v),g0:sum(zoki.filter(e=>who(e)===n&&e.t==='posudba')),prioritet:0}))];
   const tot=sum(debts,l=>l.glavnica),g0=sum(debts,l=>Math.max(+l.g0||0,+l.glavnica||0))||1;
   const rate=sum(loans.filter(l=>l.ostalo>0||l.tip==='fiksni'),l=>l.rata);
   $('#debtTot').textContent=eur(tot);
@@ -226,13 +229,13 @@ async function exportXlsx(k){
   const a=analysis(k),strip=s=>s.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
   const sheet=(rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));return ws};
   const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,sheet([['Pregled za',cap(monName(k))],[],['Plaća',salFor(k).a],['Honorari i ostalo',extraFor(k)],['Prihodi ukupno',I],['Svakodnevni troškovi',V],['Rate i fiksni troškovi',f.all],['Vraćeno Zoki',zRepaidFor(k)],['Ukupno rashodi',r2(V+f.all+zRepaidFor(k))],['Ostaje od plaće (bilanca)',r2(I-V-f.all-zRepaidFor(k))],['Posuđeno od Zoki ovaj mjesec',zBorrowFor(k)],[],['Ukupni dug kredita (na dan izvoza)',sum(loans.filter(l=>l.tip!=='fiksni'),l=>l.glavnica)],['Dug prema Zoki (na dan izvoza)',zBal()],[],['Prijedlozi uštede'],...a.tips.map(x=>[strip(x.t)])],[34,80]),'Sažetak');
+  XLSX.utils.book_append_sheet(wb,sheet([['Pregled za',cap(monName(k))],[],['Plaća',salFor(k).a],['Honorari i ostalo',extraFor(k)],['Prihodi ukupno',I],['Svakodnevni troškovi',V],['Rate i fiksni troškovi',f.all],['Vraćene posudbe',zRepaidFor(k)],['Ukupno rashodi',r2(V+f.all+zRepaidFor(k))],['Ostaje od plaće (bilanca)',r2(I-V-f.all-zRepaidFor(k))],['Posuđeno ovaj mjesec',zBorrowFor(k)],[],['Ukupni dug kredita (na dan izvoza)',sum(loans.filter(l=>l.tip!=='fiksni'),l=>l.glavnica)],['Dug po posudbama (na dan izvoza)',zBal()],[],['Prijedlozi uštede'],...a.tips.map(x=>[strip(x.t)])],[34,80]),'Sažetak');
   XLSX.utils.book_append_sheet(wb,sheet([['Datum','Kategorija','Opis','Iznos (€)'],...items.map(e=>[fmtD(e.d),e.c,e.n||'',e.a]),[],['','','Ukupno',V]],[14,22,36,12]),'Troškovi');
   XLSX.utils.book_append_sheet(wb,sheet([['Kategorija','Iznos (€)','Udio %'],...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,x])=>[c,r2(x),V?Math.round(x/V*1000)/10:0])],[24,12,10]),'Po kategorijama');
   XLSX.utils.book_append_sheet(wb,sheet([['Datum','Izvor','Opis','Iznos (€)'],...inc.map(e=>[fmtD(e.d),e.c,e.n||'',e.a]),[],['','','Ukupno',I]],[14,22,36,12]),'Prihodi');
   XLSX.utils.book_append_sheet(wb,sheet([['Naziv','Vrsta','Glavnica (€)','Rata (€)','Kamata %','Preostalo rata','Sljedeća rata','Zadnja rata','Prioritet'],...loans.map(l=>[l.naziv,l.tip,l.glavnica,l.rata,+l.kamata||0,l.ostalo,l.tip==='fiksni'?'':fmtD(l.nextDue),l.tip==='fiksni'?'':fmtD(lastDue(l)),+l.prioritet||''])],[16,10,14,10,10,14,14,14,10]),'Krediti');
   XLSX.utils.book_append_sheet(wb,sheet([['Datum','Kredit','Vrsta','Iznos (€)','Kamata (€)','Otplaćena glavnica (€)'],...pays],[14,16,18,12,12,22]),'Knjiženja rata');
-  XLSX.utils.book_append_sheet(wb,sheet([['Datum','Vrsta','Opis','Iznos (€)'],...zoki.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(e=>[fmtD(e.d),e.t==='posudba'?'Posudba':'Povrat',e.n||'',e.a]),[],['','','Ukupno posuđeno',sum(zoki.filter(e=>e.t==='posudba'))],['','','Ukupno vraćeno',sum(zoki.filter(e=>e.t==='povrat'))],['','','Dug prema Zoki',zBal()]],[14,12,36,14]),'Posudbe Zoki');
+  XLSX.utils.book_append_sheet(wb,sheet([['Datum','Osoba','Vrsta','Opis','Iznos (€)'],...zoki.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(e=>[fmtD(e.d),who(e),e.t==='posudba'?'Posudba':'Povrat',e.n||'',e.a]),[],['Osoba','Dug (€)'],...people()],[14,18,12,36,14]),'Posudbe');
   const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
   if(await saveFile(`Budgetista_${k}.xlsx`,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})))flash('Excel spreman.');
 }
@@ -258,7 +261,7 @@ async function restore(file){
 /* ---- događaji ---- */
 $('#dt').value=today();$('#idt').value=today();$('#zdt').value=today();
 function go(tab){document.body.dataset.tab=tab;document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.go===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0)}
-$('#fz').addEventListener('submit',ev=>{ev.preventDefault();const a=num($('#zamt').value);if(!(a>0))return flash('Upiši iznos.');zoki=[...zoki,{id:uid('z'),d:$('#zdt').value||today(),a:r2(a),t:zkind,n:$('#znote').value.trim().slice(0,80)}];saveZoki();render();$('#zamt').value='';$('#znote').value='';flash((zkind==='posudba'?'Posudba spremljena: ':'Povrat spremljen: ')+eur(a))});
+$('#fz').addEventListener('submit',ev=>{ev.preventDefault();const o=$('#zname').value.trim().slice(0,40);if(!o)return flash('Upiši ime osobe.');const a=num($('#zamt').value);if(!(a>0))return flash('Upiši iznos.');zoki=[...zoki,{id:uid('z'),o,d:$('#zdt').value||today(),a:r2(a),t:zkind,n:$('#znote').value.trim().slice(0,80)}];saveZoki();render();$('#zamt').value='';$('#znote').value='';flash((zkind==='posudba'?'Posudba spremljena: ':'Povrat spremljen: ')+eur(a))});
 function addEntry(kind,item){const k=item.d.slice(0,7);const m=loadM(k);m[kind]=[...m[kind],item];saveMonth(k);render()}
 $('#f').addEventListener('submit',ev=>{
   ev.preventDefault();const a=num($('#amt').value);if(!(a>0))return flash('Upiši iznos.');

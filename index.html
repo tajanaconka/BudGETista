@@ -173,8 +173,10 @@ section[data-tab]{display:none}body[data-tab=unos] [data-tab~=unos],body[data-ta
     <form class="edit card" id="ed"></form>
   </div>
   <form class="card" id="fz">
-    <h2>Posudbe od Zoki</h2>
+    <h2>Posudbe</h2>
     <div class="chips" id="zkind" role="group" aria-label="Vrsta"></div>
+    <label class="l" for="zname">Ime osobe</label>
+    <input id="zname" list="znames" maxlength="40" autocomplete="off" placeholder="npr. Ana" style="margin-bottom:16px"><datalist id="znames"></datalist>
     <label class="l" for="zamt">Iznos</label>
     <div class="amt sm"><input id="zamt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
     <div class="row">
@@ -184,7 +186,7 @@ section[data-tab]{display:none}body[data-tab=unos] [data-tab~=unos],body[data-ta
     <button class="btn w" type="submit" style="margin-top:12px">Spremi</button>
   </form>
   <div class="card">
-    <div class="sub">Dugujem Zoki</div>
+    <div class="sub">Ukupno dugujem</div>
     <div class="read" id="zTot">0,00 €</div>
     <div class="kv" id="zKv"></div>
     <ul class="list" id="zList"></ul>
